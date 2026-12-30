@@ -74,7 +74,7 @@ namespace LibTopoART
 			set {
 				if(LearningSteps == 0) {
 					if(value <= 0.0m) {
-						_alpha = ConvertDecimalToInt(0.001m);
+						_alpha = ConvertDecimalToInt(Common.TopoART_default_alpha);
 						Common.Warning("Too small value for alpha, changed to " + Alpha);
 					} else {
 						_alpha = ConvertDecimalToInt(value);
@@ -517,7 +517,7 @@ namespace LibTopoART
 			Beta_sbm = 0.5m;
 			Tau = 100;
 			LearningSteps = 0;
-			Alpha = 0.001m;
+			Alpha = Common.TopoART_default_alpha;
 
 			if(moduleNum < 1) {
 				ModuleNum = 1;
@@ -531,8 +531,7 @@ namespace LibTopoART
 
 //----------------------------------------------------------------------------------------------------------------------
 
-		private protected BinaryReader LoadTopoARTParams(Stream stream, MatchFunction<FTA_F2_node, long>? initialMatchFunction,
-			out HeaderInfo headerInfo)
+		private protected BinaryReader LoadTopoARTParams(Stream stream, out HeaderInfo headerInfo)
 		{
 			long tmpLearningSteps;
 
@@ -657,7 +656,7 @@ namespace LibTopoART
 			writer.Flush();
 		}
 
-		/// <summary>This method saves the entire network as a binary file.</summary>
+		/// <summary>This method saves the entire network.</summary>
 		/// <param name="path">A <c>string</c> representing the path of the file to save.</param>
 		/// <param name="compression">Compression level of the save file (Compression is not supported by LibTopoART
 		/// v0.93 and below.)</param>
@@ -674,8 +673,7 @@ namespace LibTopoART
 					Save(path, false, compression);
 		}
 
-		/// <summary>This method saves the entire network to a stream using the binary file format. The stream is left
-		/// open.</summary>
+		/// <summary>This method saves the entire network to a stream. The stream is left open.</summary>
 		/// <param name="stream">A writable <c>Stream</c> the network is saved to.</param>
 		/// <param name="compression">Compression level of the saved data (Compression is not supported by LibTopoART
 		/// v0.93 and below.)</param>
@@ -692,7 +690,7 @@ namespace LibTopoART
 					Save(stream, false, compression);
 		}
 
-		/// <summary>This method saves the entire network as a binary file.</summary>
+		/// <summary>This method saves the entire network.</summary>
 		/// <param name="path">A <c>string</c> representing the path of the file to save.</param>
 		/// <param name="compatibilityMode">If true, the file is saved in compatibility mode.</param>
 		/// <param name="compression">Compression level of the save file (Compression is not supported by LibTopoART
@@ -703,8 +701,7 @@ namespace LibTopoART
 			Save(file, compatibilityMode, compression);
 		}
 
-		/// <summary>This method saves the entire network to a stream using the binary file format. The stream is left
-		/// open.</summary>
+		/// <summary>This method saves the entire network to a stream. The stream is left open.</summary>
 		/// <param name="stream">A writable <c>Stream</c> the network is saved to.</param>
 		/// <param name="compatibilityMode">If true, the network is saved in compatibility mode.</param>
 		/// <param name="compression">Compression level of the saved data (Compression is not supported by LibTopoART

@@ -10,8 +10,8 @@ namespace LibTopoART
 //**********************************************************************************************************************
 
 	internal class TopoART_module :
-		ActivationThreadProvider<decimal, decimal, long, bool>,
-		ITopoART_module<decimal, decimal, long, bool>,
+		ActivationThreadProvider<decimal, long, bool>,
+		ITopoART_module<decimal, long, bool>,
 		IModuleAdaptationStateCheck<decimal>
 	{
 		private const long _serialWorkLimit = 512;
@@ -73,7 +73,7 @@ namespace LibTopoART
 		{
 			_serialPerNodeWorkOffset = serialPerNodeWorkOffset;
 			CreateF2NodeFunction = F2_node_create_func;
-			LoadTopoARTModuleParams(reader, fileFormatVersions);
+			LoadTopoARTModuleParams(reader);
 			LoadNodes(reader, fileFormatVersions, F2_node_load_func);
 		}
 
@@ -97,7 +97,7 @@ namespace LibTopoART
 
 //----------------------------------------------------------------------------------------------------------------------
 
-		private void LoadTopoARTModuleParams(BinaryReader reader, FileFormatVersions fileFormatVersions)
+		private void LoadTopoARTModuleParams(BinaryReader reader)
 		{
 			_x_F1_len = reader.ReadInt64();
 			var available = reader.ReadBoolean();
@@ -197,7 +197,7 @@ namespace LibTopoART
 			if(_nodes == null)
 				return false;
 
-			RunActivationThreads(0.0m, mask, x_F1, ActivationType.Prediction);
+			RunActivationThreads(mask, x_F1, ActivationType.Prediction);
 
 			TA_F2_node? currentNode;
 			long i;
@@ -265,7 +265,7 @@ namespace LibTopoART
 			return true;
 		}
 
-		public IF2_node<decimal, decimal, long, bool>? GetBMNode()
+		public IF2_node<decimal, long, bool>? GetBMNode()
 		{
 			TA_F2_node? bmNode = null;
 			var maxActivation = -1.0m;
@@ -285,7 +285,7 @@ namespace LibTopoART
 			if(!_validClusterIDs)
 				ComputeClusterIDs(phi);
 
-			RunActivationThreads(0.0m, mask, input, ActivationType.Prediction);
+			RunActivationThreads(mask, input, ActivationType.Prediction);
 
 			var result = new F2_output();		// init activations with -1.0m
 			for(var currentNode = _nodes; currentNode != null; currentNode = currentNode._next) {
@@ -306,7 +306,7 @@ namespace LibTopoART
 		}
 
 		public LearningResult LearnWithMask(decimal[] x_F1_vec, bool[]? mask, MatchFunction<TA_F2_node, decimal>? matchFunction,
-			decimal alpha, decimal beta_sbm, long phi, bool skipEdgeLearning)
+			decimal beta_sbm, long phi, bool skipEdgeLearning)
 		{
 			_x_F1 = x_F1_vec;
 			TA_F2_node? bmNode;
@@ -320,7 +320,7 @@ namespace LibTopoART
 				goto finish;
 			}
 
-			RunActivationThreads(alpha, mask, _x_F1);
+			RunActivationThreads(mask, _x_F1);
 
 			bmNode = null;
 			var bmActivation = -1.0m;

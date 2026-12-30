@@ -10,13 +10,14 @@ namespace LibTopoART
 
 	internal class TA_F2_node :
 		F2_edges,
-		IF2_node_threading<decimal, decimal, long, bool>,
+		IF2_node_threading<decimal, long, bool>,
 		IF2_node_state<decimal>
 	{
 		// used only for code simplification
 		private const long UNDEFINED = LibTopoART_info.UNDEFINED;
 
 		private protected readonly long _inputLen;
+		private protected readonly decimal _alpha;
 		private protected long _representedInputs;
 		private protected decimal[] _weights;
 		private protected decimal _weightsSum = UNDEFINED;
@@ -43,20 +44,21 @@ namespace LibTopoART
 		public virtual long ClassID { get => LibTopoART_info.UNDEFINED; }
 		public long ClusterID { get; set; }
 		public decimal MatchValue { get; set; }
-		public IF2_node<decimal, decimal, long, bool>? Next { get => _next; }
+		public IF2_node<decimal, long, bool>? Next { get => _next; }
 		public long NodeID { get; }
 		public IF2_node_state<decimal>? StateNext { get => _next; }
-		public IF2_node_threading<decimal, decimal, long, bool>? ThreadNext { get; set; }
-		public IF2_node_threading<decimal, decimal, long, bool>? ThreadPrev { get; set; }
+		public IF2_node_threading<decimal, long, bool>? ThreadNext { get; set; }
+		public IF2_node_threading<decimal, long, bool>? ThreadPrev { get; set; }
 		public long ThreadID { get; set; }
 		public decimal[] Weights { get => _weights; }
 
 //----------------------------------------------------------------------------------------------------------------------
 
-		public TA_F2_node(long nodeID, long inputLen, decimal[] initialWeights)
+		public TA_F2_node(long nodeID, long inputLen, decimal alpha, decimal[] initialWeights)
 		{
 			NodeID = nodeID;
 			_inputLen = inputLen;
+			_alpha = alpha;
 			_representedInputs = 1;
 
 			InitEdges(nodeID);
@@ -76,10 +78,11 @@ namespace LibTopoART
 			ThreadID = 0;
 		}
 
-		public TA_F2_node(BinaryReader reader, in FileFormatVersions fileFormatVersions)
+		public TA_F2_node(BinaryReader reader, in FileFormatVersions fileFormatVersions, decimal alpha)
 		{
 			NodeID = reader.ReadInt64();
 			_inputLen = reader.ReadInt64();
+			_alpha = alpha;
 			_representedInputs = reader.ReadInt64();
 			var edgeNum = reader.ReadInt64();
 
@@ -188,13 +191,13 @@ namespace LibTopoART
 			return Activation;
 		}
 
-		public void ComputeChoiceAndMatchFunction(decimal[] x_F1, long[]? t_F1, bool[]? mask, decimal alpha)
+		public void ComputeChoiceAndMatchFunction(decimal[] x_F1, long[]? t_F1, bool[]? mask)
 		{
 			Debug.Assert(t_F1 == null);
-			ComputeSpatialChoiceAndMatchFunction(x_F1, mask, alpha);
+			ComputeSpatialChoiceAndMatchFunction(x_F1, mask);
 		}
 
-		private protected virtual void ComputeSpatialChoiceAndMatchFunction(decimal[] x_F1, bool[]? mask, decimal alpha)
+		private protected virtual void ComputeSpatialChoiceAndMatchFunction(decimal[] x_F1, bool[]? mask)
 		{
 			Debug.Assert((x_F1.LongLength % 2) == 0);
 			Debug.Assert((mask == null) || (x_F1.LongLength == mask.LongLength * 2));
@@ -218,7 +221,7 @@ namespace LibTopoART
 				}
 			}
 
-			Activation = minSum / (alpha + _weightsSum);
+			Activation = minSum / (_alpha + _weightsSum);
 
 			if(mask == null) {
 				MatchValue = minSum / (_inputLen >> 1);
@@ -344,14 +347,14 @@ namespace LibTopoART
 
 //----------------------------------------------------------------------------------------------------------------------
 
-		public HTA_F2_node(long nodeID, long inputLen, decimal[] initialWeights, decimal R)
-			: base(nodeID, inputLen, initialWeights)
+		public HTA_F2_node(long nodeID, long inputLen, decimal alpha, decimal[] initialWeights, decimal R)
+			: base(nodeID, inputLen, alpha, initialWeights)
 		{
 			this.R = R;
 		}
 
-		public HTA_F2_node(BinaryReader reader, in FileFormatVersions fileFormatVersions, decimal R)
-			: base(reader, fileFormatVersions)
+		public HTA_F2_node(BinaryReader reader, in FileFormatVersions fileFormatVersions, decimal alpha, decimal R)
+			: base(reader, fileFormatVersions, alpha)
 		{
 			this.R = R;
 		}
@@ -419,7 +422,7 @@ namespace LibTopoART
 			return Activation;
 		}
 
-		private protected override void ComputeSpatialChoiceAndMatchFunction(decimal[] x_F1, bool[]? mask, decimal alpha)
+		private protected override void ComputeSpatialChoiceAndMatchFunction(decimal[] x_F1, bool[]? mask)
 		{
 			long i;
 			double squaredSum;
@@ -441,7 +444,7 @@ namespace LibTopoART
 			var dist = (decimal)Math.Sqrt(squaredSum);
 			var max = Math.Max(_weights[_inputLen - 1], dist);
 
-			Activation	= (R - max) / (R - _weights[_inputLen - 1] + alpha);
+			Activation	= (R - max) / (R - _weights[_inputLen - 1] + _alpha);
 			MatchValue	= 1.0m - (max / R);
 		}
 	}
@@ -477,14 +480,14 @@ namespace LibTopoART
 
 //----------------------------------------------------------------------------------------------------------------------
 
-		public TAC_F2_node(long nodeID, long inputLen, decimal[] initialWeights, long classID)
-			: base(nodeID, inputLen, initialWeights)
+		public TAC_F2_node(long nodeID, long inputLen, decimal alpha, decimal[] initialWeights, long classID)
+			: base(nodeID, inputLen, alpha, initialWeights)
 		{
 			_classID = classID;
 		}
 
-		public TAC_F2_node(BinaryReader reader, in FileFormatVersions fileFormatVersions)
-			: base(reader, fileFormatVersions) {}
+		public TAC_F2_node(BinaryReader reader, in FileFormatVersions fileFormatVersions, decimal alpha)
+			: base(reader, fileFormatVersions, alpha) {}
 
 		private protected override void LoadAdditionalData(BinaryReader reader, in FileFormatVersions fileFormatVersions)
 		{
@@ -525,14 +528,14 @@ namespace LibTopoART
 
 //----------------------------------------------------------------------------------------------------------------------
 
-		public HTAC_F2_node(long nodeID, long inputLen, decimal[] initialWeights, decimal R, long classID)
-			: base(nodeID, inputLen, initialWeights, R)
+		public HTAC_F2_node(long nodeID, long inputLen, decimal alpha, decimal[] initialWeights, decimal R, long classID)
+			: base(nodeID, inputLen, alpha, initialWeights, R)
 		{
 			_classID = classID;
 		}
 
-		public HTAC_F2_node(BinaryReader reader, in FileFormatVersions fileFormatVersions, decimal R)
-			: base(reader, fileFormatVersions, R) {}
+		public HTAC_F2_node(BinaryReader reader, in FileFormatVersions fileFormatVersions, decimal alpha, decimal R)
+			: base(reader, fileFormatVersions, alpha, R) {}
 
 		private protected override void LoadAdditionalData(BinaryReader reader, in FileFormatVersions fileFormatVersions)
 		{

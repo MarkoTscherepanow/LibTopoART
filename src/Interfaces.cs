@@ -8,16 +8,11 @@ namespace LibTopoART
 
 //**********************************************************************************************************************
 
-	internal interface IF2_node<TFloatType, TSpatialWeightType, TTemporalWeightType, TMaskType>
+	internal interface IF2_node_base
 	{
 		long ClassID { get; }
 		long ClusterID { get; set; }
-		IF2_node<TFloatType, TSpatialWeightType, TTemporalWeightType, TMaskType>? Next { get; }
 		long NodeID { get; }
-
-		void ComputeAlternativeChoiceFunction(TSpatialWeightType[] x_F1, TMaskType[]? mask);
-		void ComputeChoiceAndMatchFunction(TSpatialWeightType[] x_F1, TTemporalWeightType[]? t_F1,
-										   TMaskType[]? mask, TFloatType alpha);
 		void GetConnectedNodeIDs(out long size, out long[]? connectedNodeIDs);
 		decimal[] GetCopyOfSpatialWeights();
 		decimal[]? GetCopyOfTemporalWeights();
@@ -26,11 +21,22 @@ namespace LibTopoART
 
 //**********************************************************************************************************************
 
-	internal interface IF2_node_threading<TFloatType, TSpatialWeightType, TTemporalWeightType, TMaskType> :
-		IF2_node<TFloatType, TSpatialWeightType, TTemporalWeightType, TMaskType>
+	internal interface IF2_node<TSpatialWeightType, TTemporalWeightType, TMaskType> :
+		IF2_node_base
 	{
-		IF2_node_threading<TFloatType, TSpatialWeightType, TTemporalWeightType, TMaskType>? ThreadNext { get; set; }
-		IF2_node_threading<TFloatType, TSpatialWeightType, TTemporalWeightType, TMaskType>? ThreadPrev { get; set; }
+		IF2_node<TSpatialWeightType, TTemporalWeightType, TMaskType>? Next { get; }
+		void ComputeAlternativeChoiceFunction(TSpatialWeightType[] x_F1, TMaskType[]? mask);
+		void ComputeChoiceAndMatchFunction(TSpatialWeightType[] x_F1, TTemporalWeightType[]? t_F1,
+										   TMaskType[]? mask);
+	}
+
+//**********************************************************************************************************************
+
+	internal interface IF2_node_threading<TSpatialWeightType, TTemporalWeightType, TMaskType> :
+		IF2_node<TSpatialWeightType, TTemporalWeightType, TMaskType>
+	{
+		IF2_node_threading<TSpatialWeightType, TTemporalWeightType, TMaskType>? ThreadNext { get; set; }
+		IF2_node_threading<TSpatialWeightType, TTemporalWeightType, TMaskType>? ThreadPrev { get; set; }
 		long ThreadID { get; set; }
 	}
 
@@ -71,14 +77,14 @@ namespace LibTopoART
 
 //**********************************************************************************************************************
 
-	internal interface ITopoART_module<TFloatType, TSpatialWeightType, TTemporalWeightType, TMaskType>
+	internal interface ITopoART_module<TSpatialWeightType, TTemporalWeightType, TMaskType>
 	{
 		List<CategoryInfo>? Categories { get; }
 		long LearningCycles { get; }
 
 		void RemoveNodeCandidates (long phi);
 		void ComputeClusterIDs(long phi);
-		IF2_node<TFloatType, TSpatialWeightType, TTemporalWeightType, TMaskType>? GetBMNode();
+		IF2_node<TSpatialWeightType, TTemporalWeightType, TMaskType>? GetBMNode();
 		F2_output GetBMOutputWithMask(TSpatialWeightType[] input, TMaskType[] mask, long phi);
 		void SaveText(TextWriter writer);
 	}
@@ -234,9 +240,6 @@ namespace LibTopoART
 		/// subsequent TopoART modules can be controlled in a task-dependent manner.</value>
 		long[] Phis { get; set; }
 
-		/// <value>Property <c>Alpha</c> represents the choice parameter alpha.</value>
-		decimal Alpha { get; set; }
-
 		/// <summary>This method computes the cluster IDs for all neurons.</summary>
 		void ComputeClusterIDs();
 
@@ -244,7 +247,7 @@ namespace LibTopoART
 		/// <param name="path">A <c>string</c> representing the path of the file to save.</param>
 		void SaveText(string path);
 
-		/// <summary>This method saves the entire network as a binary file.</summary>
+		/// <summary>This method saves the entire network.</summary>
 		/// <param name="path">A <c>string</c> representing the path of the file to save.</param>
 		/// <param name="compression">Compression level of the save file (Compression is not supported by LibTopoART
 		/// v0.93 and below.)</param>
@@ -261,8 +264,7 @@ namespace LibTopoART
 		/// <param name="writer">A <c>TextWriter</c> the network is saved to.</param>
 		void SaveText(TextWriter writer);
 
-		/// <summary>This method saves the entire network to a stream using the binary file format. The stream is left
-		/// open.</summary>
+		/// <summary>This method saves the entire network to a stream. The stream is left open.</summary>
 		/// <param name="stream">A writable <c>Stream</c> the network is saved to.</param>
 		/// <param name="compression">Compression level of the saved data (Compression is not supported by LibTopoART
 		/// v0.93 and below.)</param>
@@ -299,7 +301,11 @@ namespace LibTopoART
 
 	/// <summary>Interface summarising the TopoART functionality including learning and prediction using input elements
 	/// of type <c>decimal</c> as well as adaptation state control.</summary>
-	public interface ITopoART : IAccess_TopoART<decimal>, IAdaptationStateCheck {}
+	public interface ITopoART : IAccess_TopoART<decimal>, IAdaptationStateCheck
+	{
+		/// <value>Property <c>Alpha</c> represents the choice parameter alpha.</value>
+		decimal Alpha { get; set; }
+	}
 
 //----------------------------------------------------------------------------------------------------------------------
 

@@ -2,7 +2,7 @@
 *                                                Episodic TopoART class                                                *
 *                                     created by Marko Tscherepanow, 4 August 2013                                     *
 ************************************************************************************************************************
-*                            $Id: Fast_Episodic_TopoART.cs 1832 2026-07-17 06:24:27Z marko $                           *
+*                            $Id: Fast_Episodic_TopoART.cs 1926 2026-12-29 19:55:46Z marko $                           *
 ***********************************************************************************************************************/
 
 using System.IO;
@@ -53,12 +53,12 @@ namespace LibTopoART
 			long[]? temporalWeights)
 		{
 			Debug.Assert(temporalWeights != null);
-			return new FETA_F2_node(nodeID, inputLen, _t_max, spatialWeights, temporalWeights!);
+			return new FETA_F2_node(nodeID, inputLen, _alpha, _t_max, spatialWeights, temporalWeights!);
 		}
 
 		private FTA_F2_node LoadEpisodicTopoARTF2Node(BinaryReader reader, in (FileFormatVersions, bool) fileFormatInfo)
 		{
-			return new FETA_F2_node(reader, fileFormatInfo, _t_max);
+			return new FETA_F2_node(reader, fileFormatInfo, _alpha, _t_max);
 		}
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -97,7 +97,7 @@ namespace LibTopoART
 		}
 
 		/// <summary>This constructor loads a saved Episodic TopoART network.</summary>
-		/// <param name="path">The path of a binary Episodic TopoART file.</param>
+		/// <param name="path">The path of an Episodic TopoART file.</param>
 		/// <exception cref="InvalidFileException">Thrown when the given file cannot be loaded.</exception>
 		public Fast_Episodic_TopoART(string path)
 		{
@@ -107,8 +107,8 @@ namespace LibTopoART
 
 		/// <summary>This constructor loads a saved Episodic TopoART network from a stream. The stream is left open.
 		/// </summary>
-		/// <param name="stream">A readable <c>Stream</c> containing a network in the binary Episodic TopoART file
-		/// format.</param>
+		/// <param name="stream">A readable <c>Stream</c> containing a network in the Episodic TopoART file format.
+		/// </param>
 		/// <exception cref="InvalidFileException">Thrown when the given stream cannot be loaded.</exception>
 		public Fast_Episodic_TopoART(Stream stream)
 		{
@@ -117,7 +117,7 @@ namespace LibTopoART
 
 		private void LoadNetwork(Stream stream)
 		{
-			using var reader = LoadTopoARTParams(stream, TopoARTMatchFunction, out var headerInfo);
+			using var reader = LoadTopoARTParams(stream, out var headerInfo);
 			InitModules(reader, headerInfo, LoadEpisodicTopoARTModule, CreateEpisodicTopoARTF2Node, LoadEpisodicTopoARTF2Node);
 		}
 
@@ -167,7 +167,7 @@ namespace LibTopoART
 			var lr = LearningResult.PropagateFurther;
 			Learn(ModuleNum, m => {
 					if(lr == LearningResult.PropagateFurther)
-						lr = ((Fast_Episodic_TopoART_module)_modules![m]).LearnWithMask(input, t_F1, TopoARTMatchFunction, _alpha, _beta_sbm, _phis![m], _skipEdgeLearning);
+						lr = ((Fast_Episodic_TopoART_module)_modules![m]).LearnWithMask(input, t_F1, TopoARTMatchFunction, _beta_sbm, _phis![m], _skipEdgeLearning);
 
 					if((_modules![m].LearningCycles != 0) && ((_modules![m].LearningCycles % Tau) == 0))
 						_modules![m].RemoveNodeCandidates(_phis![m]);

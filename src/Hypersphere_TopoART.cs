@@ -2,7 +2,7 @@
 *                                               Hypersphere TopoART class                                              *
 *                                    created by Marko Tscherepanow, 16 February 2014                                   *
 ************************************************************************************************************************
-*                             $Id: Hypersphere_TopoART.cs 1845 2026-08-15 14:52:37Z marko $                            *
+*                             $Id: Hypersphere_TopoART.cs 1926 2026-12-29 19:55:46Z marko $                            *
 ***********************************************************************************************************************/
 
 using System;
@@ -58,12 +58,12 @@ namespace LibTopoART
 	private TA_F2_node CreateHypersphereTopoARTF2Node(long nodeID,
 			long inputLen, decimal[] spatialWeights, long[]? temporalWeights)
 		{
-			return new HTA_F2_node(nodeID, inputLen, spatialWeights, R);
+			return new HTA_F2_node(nodeID, inputLen, Alpha, spatialWeights, R);
 		}
 
 		private TA_F2_node LoadHypersphereTopoARTF2Node(BinaryReader reader, in (FileFormatVersions fileFormatVersions, bool) fileFormatInfo)
 		{
-			return new HTA_F2_node(reader, fileFormatInfo.fileFormatVersions, R);
+			return new HTA_F2_node(reader, fileFormatInfo.fileFormatVersions, Alpha, R);
 		}
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -105,7 +105,7 @@ namespace LibTopoART
 		}
 
 		/// <summary>This constructor loads a saved Hypersphere TopoART network.</summary>
-		/// <param name="path">The path of a binary Hypersphere TopoART file.</param>
+		/// <param name="path">The path of a Hypersphere TopoART file.</param>
 		/// <exception cref="InvalidFileException">Thrown when the given file cannot be loaded.</exception>
 		public Hypersphere_TopoART(string path)
 		{
@@ -115,8 +115,8 @@ namespace LibTopoART
 
 		/// <summary>This constructor loads a saved Hypersphere TopoART network from a stream. The stream is left open.
 		/// </summary>
-		/// <param name="stream">A readable <c>Stream</c> containing a network in the binary Hypersphere TopoART file
-		/// format.</param>
+		/// <param name="stream">A readable <c>Stream</c> containing a network in the Hypersphere TopoART file format.
+		/// </param>
 		/// <exception cref="InvalidFileException">Thrown when the given stream cannot be loaded.</exception>
 		public Hypersphere_TopoART(Stream stream)
 		{
@@ -125,7 +125,7 @@ namespace LibTopoART
 
 		private void LoadNetwork(Stream stream)
 		{
-			using var reader = LoadTopoARTParams(stream, TopoARTMatchFunction, out FileFormatVersions fileFormatVersions);
+			using var reader = LoadTopoARTParams(stream, out FileFormatVersions fileFormatVersions);
 			InitModules(reader, fileFormatVersions, LoadHypersphereTopoARTModule, CreateHypersphereTopoARTF2Node, LoadHypersphereTopoARTF2Node);
 		}
 

@@ -11,7 +11,6 @@ namespace LibTopoART
 	internal sealed class Fast_TopoART_AM_module : Fast_TopoART_module
 	{
 		private F3_node? _F3_nodes;
-		private FTA_F2_node? _active_F2_node;
 		private long _recallCount;
 
 		// required for fast access to nodes by their ID during recall
@@ -38,7 +37,6 @@ namespace LibTopoART
 		private void ResetRecallMembers()
 		{
 			_F3_nodes = null;
-			_active_F2_node = null;
 			_F2_nodes_dictionary = null;
 			_recallCount = 0;
 		}
@@ -67,7 +65,6 @@ namespace LibTopoART
 			if(F3_node_num > 0) {
 				ActivateF3Nodes(F3_node_num, ref _F2_nodes_dictionary, ref _F3_nodes);
 
-				_active_F2_node = _F3_nodes?.BestMatchingF2Node;
 				_recallCount = 0;
 			} else
 				ResetRecallMembers();
@@ -113,11 +110,9 @@ namespace LibTopoART
 
 			if(_F3_nodes != null) {
 				F3_activation = _F3_nodes.Activation / (decimal)Common.ScalingFactor;
-				_active_F2_node = _F3_nodes.BestMatchingF2Node;
 				result = true;
 			} else {
 				F3_activation = LibTopoART_info.UNDEFINED;
-				_active_F2_node = null;
 				result = false;
 			}
 

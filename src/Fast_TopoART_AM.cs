@@ -2,7 +2,7 @@
 *                                                   TopoART-AM class                                                   *
 *                                     created by Marko Tscherepanow, 17 March 2018                                     *
 ************************************************************************************************************************
-*                               $Id: Fast_TopoART_AM.cs 1832 2026-07-17 06:24:27Z marko $                              *
+*                               $Id: Fast_TopoART_AM.cs 1926 2026-12-29 19:55:46Z marko $                              *
 ***********************************************************************************************************************/
 
 using System;
@@ -91,7 +91,7 @@ namespace LibTopoART
 		}
 
 		/// <summary>This constructor loads a saved TopoART-AM network.</summary>
-		/// <param name="path">The path of a binary TopoART-AM file.</param>
+		/// <param name="path">The path of a TopoART-AM file.</param>
 		/// <exception cref="InvalidFileException">Thrown when the given file cannot be loaded.</exception>
 		public Fast_TopoART_AM(string path)
 		{
@@ -103,8 +103,7 @@ namespace LibTopoART
 
 		/// <summary>This constructor loads a saved TopoART-AM network from a stream. The stream is left open.
 		/// </summary>
-		/// <param name="stream">A readable <c>Stream</c> containing a network in the binary TopoART-AM file format.
-		/// </param>
+		/// <param name="stream">A readable <c>Stream</c> containing a network in the TopoART-AM file format.</param>
 		/// <exception cref="InvalidFileException">Thrown when the given stream cannot be loaded.</exception>
 		public Fast_TopoART_AM(Stream stream)
 		{
@@ -114,7 +113,7 @@ namespace LibTopoART
 
 		private void LoadNetwork(Stream stream)
 		{
-			using var reader = LoadTopoARTParams(stream, TopoARTMatchFunction, out var headerInfo);
+			using var reader = LoadTopoARTParams(stream, out var headerInfo);
 			InitModules(reader, headerInfo, LoadTopoARTAMModule, CreateTopoARTF2Node, LoadTopoARTF2Node);
 		}
 

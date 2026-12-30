@@ -2,7 +2,7 @@
 *                                                    TopoART class                                                     *
 *                                      created by Marko Tscherepanow, 12 June 2011                                     *
 ************************************************************************************************************************
-*                                $Id: Fast_TopoART.cs 1832 2026-07-17 06:24:27Z marko $                                *
+*                                $Id: Fast_TopoART.cs 1926 2026-12-29 19:55:46Z marko $                                *
 ***********************************************************************************************************************/
 
 using System.Numerics;
@@ -45,12 +45,12 @@ namespace LibTopoART
 			long[]? temporalWeights)
 		{
 			Debug.Assert(temporalWeights == null);
-			return new FTA_F2_node(nodeID, inputLen, spatialWeights);
+			return new FTA_F2_node(nodeID, inputLen, _alpha, spatialWeights);
 		}
 
 		private protected FTA_F2_node LoadTopoARTF2Node(BinaryReader reader, in (FileFormatVersions, bool) fileFormatInfo)
 		{
-			return new FTA_F2_node(reader, fileFormatInfo);
+			return new FTA_F2_node(reader, fileFormatInfo, _alpha);
 		}
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -69,7 +69,7 @@ namespace LibTopoART
 		}
 
 		/// <summary>This constructor loads a saved TopoART network.</summary>
-		/// <param name="path">The path of a binary TopoART file.</param>
+		/// <param name="path">The path of a TopoART file.</param>
 		/// <exception cref="InvalidFileException">Thrown when the given file cannot be loaded.</exception>
 		public Fast_TopoART(string path)
 		{
@@ -78,7 +78,7 @@ namespace LibTopoART
 		}
 
 		/// <summary>This constructor loads a saved TopoART network from a stream. The stream is left open.</summary>
-		/// <param name="stream">A readable <c>Stream</c> containing a network in the binary TopoART file format.</param>
+		/// <param name="stream">A readable <c>Stream</c> containing a network in the TopoART file format.</param>
 		/// <exception cref="InvalidFileException">Thrown when the given stream cannot be loaded.</exception>
 		public Fast_TopoART(Stream stream)
 		{
@@ -87,7 +87,7 @@ namespace LibTopoART
 
 		private void LoadNetwork(Stream stream)
 		{
-			using var reader = LoadTopoARTParams(stream, TopoARTMatchFunction, out var headerInfo);
+			using var reader = LoadTopoARTParams(stream, out var headerInfo);
 			InitModules(reader, headerInfo, LoadTopoARTModule, CreateTopoARTF2Node, LoadTopoARTF2Node);
 		}
 
@@ -137,7 +137,7 @@ namespace LibTopoART
 					if(lr == LearningResult.PropagateFurther) {
 						if(createFunction != null)
 							_modules![m].CreateF2NodeFunction = createFunction;
-						lr = _modules![m].LearnWithMask(input, mask, matchFunction ?? TopoARTMatchFunction, _alpha, _beta_sbm, _phis![m], _skipEdgeLearning);
+						lr = _modules![m].LearnWithMask(input, mask, matchFunction ?? TopoARTMatchFunction, _beta_sbm, _phis![m], _skipEdgeLearning);
 					}
 
 					if((_modules![m].LearningCycles != 0) && ((_modules![m].LearningCycles % Tau) == 0))

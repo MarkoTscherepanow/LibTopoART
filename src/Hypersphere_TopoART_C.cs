@@ -2,7 +2,7 @@
 *                                              Hypersphere TopoART-C class                                             *
 *                                    created by Marko Tscherepanow, 8 November 2017                                    *
 ************************************************************************************************************************
-*                            $Id: Hypersphere_TopoART_C.cs 1844 2026-08-15 13:44:32Z marko $                           *
+*                            $Id: Hypersphere_TopoART_C.cs 1926 2026-12-29 19:55:46Z marko $                           *
 ***********************************************************************************************************************/
 
 using System;
@@ -109,7 +109,7 @@ namespace LibTopoART
 		}
 
 		/// <summary>This constructor loads a saved Hypersphere TopoART-C network.</summary>
-		/// <param name="path">The path of a binary Hypersphere TopoART-C file.</param>
+		/// <param name="path">The path of a Hypersphere TopoART-C file.</param>
 		/// <exception cref="InvalidFileException">Thrown when the given file cannot be loaded.</exception>
 		public Hypersphere_TopoART_C(string path)
 		{
@@ -119,7 +119,7 @@ namespace LibTopoART
 
 		/// <summary>This constructor loads a saved Hypersphere TopoART-C network from a stream. The stream is left
 		/// open.</summary>
-		/// <param name="stream">A readable <c>Stream</c> containing a network in the binary Hypersphere TopoART-C file
+		/// <param name="stream">A readable <c>Stream</c> containing a network in the Hypersphere TopoART-C file
 		/// format.</param>
 		/// <exception cref="InvalidFileException">Thrown when the given stream cannot be loaded.</exception>
 		public Hypersphere_TopoART_C(Stream stream)
@@ -129,10 +129,10 @@ namespace LibTopoART
 
 		private void LoadNetwork(Stream stream)
 		{
-			using var outerReader = LoadTopoARTParams(stream, null, out var fileFormatVersions);
+			using var outerReader = LoadTopoARTParams(stream, out var fileFormatVersions);
 			InitModules(outerReader, fileFormatVersions, LoadHypersphereTopoARTModule, null, (BinaryReader reader,
 				in (FileFormatVersions localFileFormatVersions, bool) localFileFormatInfo) =>
-					new HTAC_F2_node(reader, localFileFormatInfo.localFileFormatVersions, R));
+					new HTAC_F2_node(reader, localFileFormatInfo.localFileFormatVersions, Alpha, R));
 		}
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -164,7 +164,7 @@ namespace LibTopoART
 				(nodeID, inputLen, spatialWeights, temporalWeights) =>
 				{
 					Debug.Assert(temporalWeights == null);
-					return(new HTAC_F2_node(nodeID, inputLen, spatialWeights, R, classID));
+					return(new HTAC_F2_node(nodeID, inputLen, Alpha, spatialWeights, R, classID));
 				};
 
 			Debug.Assert(_modules != null);

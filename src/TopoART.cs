@@ -2,7 +2,7 @@
 *                                                    TopoART class                                                     *
 *                                      created by Marko Tscherepanow, 12 June 2011                                     *
 ************************************************************************************************************************
-*                                   $Id: TopoART.cs 1845 2026-08-15 14:52:37Z marko $                                  *
+*                                   $Id: TopoART.cs 1932 2026-12-30 12:01:25Z marko $                                  *
 ***********************************************************************************************************************/
 
 using System;
@@ -61,12 +61,12 @@ namespace LibTopoART
 		    long[]? temporalWeights)
 		{
 			Debug.Assert(temporalWeights == null);
-			return new TA_F2_node(nodeID, inputLen, spatialWeights);
+			return new TA_F2_node(nodeID, inputLen, Alpha, spatialWeights);
 		}
 
 		private TA_F2_node LoadTopoARTF2Node(BinaryReader reader, in (FileFormatVersions fileFormatVersions, bool) fileFormatInfo)
 		{
-			return new TA_F2_node(reader, fileFormatInfo.fileFormatVersions);
+			return new TA_F2_node(reader, fileFormatInfo.fileFormatVersions, Alpha);
 		}
 
 		private protected static bool TopoARTMatchFunction(TA_F2_node node, decimal rho)
@@ -83,7 +83,7 @@ namespace LibTopoART
 			set {
 				if(LearningSteps == 0) {
 					if(value <= 0.0m) {
-						field = 0.001m;
+						field = Common.TopoART_default_alpha;
 						Common.Warning("Too small value for alpha, changed to " + Alpha);
 					} else {
 						field = value;
@@ -217,7 +217,7 @@ namespace LibTopoART
 			Beta_sbm = 0.5m;
 			Tau = 100;
 			LearningSteps = 0;
-			Alpha = 0.001m;
+			Alpha = Common.TopoART_default_alpha;
 
 			if(moduleNum < 1) {
 				ModuleNum = 1;
@@ -230,7 +230,7 @@ namespace LibTopoART
 		}
 
 		/// <summary>This constructor loads a saved TopoART network.</summary>
-		/// <param name="path">The path of a binary TopoART file.</param>
+		/// <param name="path">The path of a TopoART file.</param>
 		/// <exception cref="InvalidFileException">Thrown when the given file cannot be loaded.</exception>
 		public TopoART(string path)
 		{
@@ -239,7 +239,7 @@ namespace LibTopoART
 		}
 
 		/// <summary>This constructor loads a saved TopoART network from a stream. The stream is left open.</summary>
-		/// <param name="stream">A readable <c>Stream</c> containing a network in the binary TopoART file format.</param>
+		/// <param name="stream">A readable <c>Stream</c> containing a network in the TopoART file format.</param>
 		/// <exception cref="InvalidFileException">Thrown when the given stream cannot be loaded.</exception>
 		public TopoART(Stream stream)
 		{
@@ -248,12 +248,11 @@ namespace LibTopoART
 
 		private void LoadNetwork(Stream stream)
 		{
-			using var reader = LoadTopoARTParams(stream, TopoARTMatchFunction, out var fileFormatVersions);
+			using var reader = LoadTopoARTParams(stream, out var fileFormatVersions);
 			InitModules(reader, fileFormatVersions, LoadTopoARTModule, CreateTopoARTF2Node, LoadTopoARTF2Node);
 		}
 
-		private protected BinaryReader LoadTopoARTParams(Stream stream, MatchFunction<TA_F2_node, decimal>? initialMatchFunction,
-			out FileFormatVersions fileFormatVersions)
+		private protected BinaryReader LoadTopoARTParams(Stream stream, out FileFormatVersions fileFormatVersions)
 		{
 			(FileFormatVersions fileFormatVersions, SaveFlags flags) headerInfo;
 			using(var headerReader = new BinaryReader(stream, Encoding.UTF8, true))
@@ -467,7 +466,7 @@ namespace LibTopoART
 					if(lr == LearningResult.PropagateFurther) {
 						if(createFunction != null)
 							_modules![m].CreateF2NodeFunction = createFunction;
-						lr = _modules![m].LearnWithMask(x_F1, mask, matchFunction ?? TopoARTMatchFunction, Alpha, Beta_sbm, _phis![m], _skipEdgeLearning);
+						lr = _modules![m].LearnWithMask(x_F1, mask, matchFunction ?? TopoARTMatchFunction, Beta_sbm, _phis![m], _skipEdgeLearning);
 					}
 
 					if((_modules![m].LearningCycles != 0) && ((_modules![m].LearningCycles % Tau) == 0))
@@ -551,7 +550,7 @@ namespace LibTopoART
 
 		private protected override void SavePrecedingTextInformation(TextWriter writer) {}
 
-		/// <summary>This method saves the entire network as a binary file.</summary>
+		/// <summary>This method saves the entire network.</summary>
 		/// <param name="path">A <c>string</c> representing the path of the file to save.</param>
 		/// <param name="compression">Compression level of the save file (Compression is not supported by LibTopoART
 		/// v0.93 and below.)</param>
@@ -561,8 +560,7 @@ namespace LibTopoART
 			Save(file, compression);
 		}
 
-		/// <summary>This method saves the entire network to a stream using the binary file format. The stream is left
-		/// open.</summary>
+		/// <summary>This method saves the entire network to a stream. The stream is left open.</summary>
 		/// <param name="stream">A writable <c>Stream</c> the network is saved to.</param>
 		/// <param name="compression">Compression level of the saved data (Compression is not supported by LibTopoART
 		/// v0.93 and below.)</param>
