@@ -204,11 +204,10 @@ namespace LibTopoART
 
 //**********************************************************************************************************************
 
-	internal class ActivationThreadProvider<TFloatType, TSpatialWeightType, TTemporalWeightType,
-		TMaskType> : IDisposable where TFloatType : new()
+	internal class ActivationThreadProvider<TSpatialWeightType, TTemporalWeightType, TMaskType> : IDisposable
 	{
-		private readonly IF2_node_threading<TFloatType, TSpatialWeightType, TTemporalWeightType, TMaskType>?[] _threadArray =
-			new IF2_node_threading<TFloatType, TSpatialWeightType, TTemporalWeightType, TMaskType>[LibTopoART_info.MaximumThreads];
+		private readonly IF2_node_threading<TSpatialWeightType, TTemporalWeightType, TMaskType>?[] _threadArray =
+			new IF2_node_threading<TSpatialWeightType, TTemporalWeightType, TMaskType>[LibTopoART_info.MaximumThreads];
 		private readonly Task[] _tasks = new Task[LibTopoART_info.MaximumThreads];
 
 		private long _threadNodeNum;
@@ -257,7 +256,7 @@ namespace LibTopoART
 			_isActive = true;
 		}
 
-		protected void InsertIntoThreadArray(IF2_node_threading<TFloatType, TSpatialWeightType, TTemporalWeightType,
+		protected void InsertIntoThreadArray(IF2_node_threading<TSpatialWeightType, TTemporalWeightType,
 			TMaskType> newNode, long threadID)
 		{
 			if(_isActive) {
@@ -270,7 +269,7 @@ namespace LibTopoART
 			}
 		}
 
-		protected void RemoveFromThreadArray(IF2_node_threading<TFloatType, TSpatialWeightType, TTemporalWeightType,
+		protected void RemoveFromThreadArray(IF2_node_threading<TSpatialWeightType, TTemporalWeightType,
 			TMaskType> node)
 		{
 			if(_isActive) {
@@ -286,13 +285,13 @@ namespace LibTopoART
 			}
 		}
 
-		protected void RunActivationThreads(TFloatType alpha, TMaskType[]? mask, TSpatialWeightType[] x_F1_vec,
+		protected void RunActivationThreads(TMaskType[]? mask, TSpatialWeightType[] x_F1_vec,
 											ActivationType actType = ActivationType.Training)
 		{
-			RunActivationThreads(alpha, mask, x_F1_vec, null, actType);
+			RunActivationThreads(mask, x_F1_vec, null, actType);
 		}
 
-		protected void RunActivationThreads(TFloatType alpha, TMaskType[]? mask, TSpatialWeightType[] x_F1_vec,
+		protected void RunActivationThreads(TMaskType[]? mask, TSpatialWeightType[] x_F1_vec,
 											TTemporalWeightType[]? t_F1_vec, ActivationType actType = ActivationType.Training)
 		{
 			if(_isActive) {
@@ -302,7 +301,7 @@ namespace LibTopoART
 						case ActivationType.Training:
 								for(long currentTask = 0; currentTask < LibTopoART_info.MaximumThreads; ++currentTask) {
 									for(var currentNode = _threadArray[currentTask]; currentNode != null; currentNode = currentNode.ThreadNext)
-										currentNode.ComputeChoiceAndMatchFunction(x_F1_vec, t_F1_vec, mask, alpha);
+										currentNode.ComputeChoiceAndMatchFunction(x_F1_vec, t_F1_vec, mask);
 								}
 							break;
 						case ActivationType.Prediction:
@@ -329,7 +328,7 @@ namespace LibTopoART
 						case ActivationType.Training:
 								_tasks[currentTask] = new Task(() => {
 									for(var currentNode = currentTaskNode; currentNode != null; currentNode = currentNode.ThreadNext)
-										currentNode.ComputeChoiceAndMatchFunction(x_F1_vec, t_F1_vec, mask, alpha);
+										currentNode.ComputeChoiceAndMatchFunction(x_F1_vec, t_F1_vec, mask);
 								});
 							break;
 						case ActivationType.Prediction:
@@ -370,6 +369,7 @@ namespace LibTopoART
 			"sbyte", "byte", "short", "ushort", "int", "uint", "long", "ulong", "float", "double", "decimal"
 		];
 
+		public const decimal TopoART_default_alpha = 0.001m;
 		public const long TopoART_C_default_nu = 3;
 		public const long TopoART_R_default_nu = 10;
 
@@ -423,14 +423,14 @@ namespace LibTopoART
 
 //----------------------------------------------------------------------------------------------------------------------
 
-		internal static long ComputeClusterIDs<TFloatType, TSpatialWeightType, TTemporalWeightType, TMaskType>(
-			IF2_node<TFloatType, TSpatialWeightType, TTemporalWeightType, TMaskType>? nodes, long phi)
+		internal static long ComputeClusterIDs<TSpatialWeightType, TTemporalWeightType, TMaskType>(
+			IF2_node<TSpatialWeightType, TTemporalWeightType, TMaskType>? nodes, long phi)
 		{
 			for(var currentNode = nodes; currentNode != null; currentNode = currentNode.Next)
 				currentNode.ClusterID = LibTopoART_info.UNDEFINED;
 
 			long currentID = 1;
-			var toBeProcessedQueue = new Queue<IF2_node<TFloatType, TSpatialWeightType, TTemporalWeightType, TMaskType>>();
+			var toBeProcessedQueue = new Queue<IF2_node<TSpatialWeightType, TTemporalWeightType, TMaskType>>();
 			for(var currentNode = nodes; currentNode != null; currentNode = currentNode.Next) {
 				if((!currentNode.IsNodeCandidate(phi)) && (currentNode.ClusterID == LibTopoART_info.UNDEFINED)) {
 					toBeProcessedQueue.Enqueue(currentNode);
@@ -543,9 +543,9 @@ namespace LibTopoART
 			return vecSimd;
 		}
 
-		private static IF2_node<TFloatType, TSpatialWeightType, TTemporalWeightType, TMaskType>?
-			FindNodeFromID<TFloatType, TSpatialWeightType, TTemporalWeightType, TMaskType>
-			(IF2_node<TFloatType, TSpatialWeightType, TTemporalWeightType, TMaskType>? nodes, long nodeID)
+		private static IF2_node<TSpatialWeightType, TTemporalWeightType, TMaskType>?
+			FindNodeFromID<TSpatialWeightType, TTemporalWeightType, TMaskType>
+			(IF2_node<TSpatialWeightType, TTemporalWeightType, TMaskType>? nodes, long nodeID)
 		{
 			for(var currentNode = nodes; currentNode != null; currentNode = currentNode.Next) {
 				if(currentNode.NodeID == nodeID)
@@ -555,8 +555,8 @@ namespace LibTopoART
 			return null;
 		}
 
-		internal static List<CategoryInfo>? GetCategoryInfos<TFloatType, TSpatialWeightType, TTemporalWeightType,
-			TMaskType>(long nodeNum, IF2_node<TFloatType, TSpatialWeightType, TTemporalWeightType, TMaskType>? nodes)
+		internal static List<CategoryInfo>? GetCategoryInfos<TSpatialWeightType, TTemporalWeightType,
+			TMaskType>(long nodeNum, IF2_node<TSpatialWeightType, TTemporalWeightType, TMaskType>? nodes)
 		{
 			if(nodeNum > int.MaxValue)
 				throw new InvalidNumberException(InvalidNumberException_NodeNumberTooHigh);

@@ -50,7 +50,7 @@ namespace LibTopoART
 //----------------------------------------------------------------------------------------------------------------------
 
 		public LearningResult LearnWithMask(Vector<int>[] x_F1_vec, long[] t_F1_vec,
-			MatchFunction<FTA_F2_node, long>? matchFunction, int alpha, int beta_sbm, long phi,
+			MatchFunction<FTA_F2_node, long>? matchFunction, int beta_sbm, long phi,
 			bool skipEdgeLearning)
 		{
 			_x_F1 = x_F1_vec;
@@ -66,7 +66,7 @@ namespace LibTopoART
 				goto finish;
 			}
 
-			RunActivationThreads(alpha, null, _x_F1, _t_F1);
+			RunActivationThreads(null, _x_F1, _t_F1);
 
 			// find best-matching node for increased vigilance
 			bmNode = null;
@@ -82,7 +82,7 @@ namespace LibTopoART
 
 			if(bmNode == null) {
 				bmNode = AddNode(_x_F1, _t_F1);
-				bmNode.ComputeChoiceAndMatchFunction(_x_F1, _t_F1, null, alpha);
+				bmNode.ComputeChoiceAndMatchFunction(_x_F1, _t_F1, null);
 			}
 
 			// temporarily reset the bm activation to find the sbm node

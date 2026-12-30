@@ -11,8 +11,8 @@ namespace LibTopoART
 //**********************************************************************************************************************
 
 	internal class Fast_TopoART_module :
-		ActivationThreadProvider<int, Vector<int>, long, Vector<int>>,
-		ITopoART_module<int, Vector<int>, long, Vector<int>>,
+		ActivationThreadProvider<Vector<int>, long, Vector<int>>,
+		ITopoART_module<Vector<int>, long, Vector<int>>,
 		IModuleAdaptationStateCheck<Vector<int>>
 	{
 		private const long _serialWorkLimit = 8192;
@@ -48,9 +48,6 @@ namespace LibTopoART
 		public long LearningCycles { get => _learningCycles; }
 
 //----------------------------------------------------------------------------------------------------------------------
-
-		// Do not use!
-		//private protected Fast_TopoART_module() {}
 
 		public Fast_TopoART_module(long inputLen, int rho, CreateF2Node<FTA_F2_node, Vector<int>, long>? F2_node_create_func)
 		{
@@ -117,13 +114,16 @@ namespace LibTopoART
 				if(fileFormatInfo.compatibilityMode) {
 					for(long i = 0; i < _x_F1_len; ++i)
 						tmp_x_F1[i] = (int)(reader.ReadDecimal() * Common.ScalingFactor);
-					_rho = (int)(reader.ReadDecimal() * Common.ScalingFactor);
 				} else {
 					for(long i = 0; i < _x_F1_len; ++i)
 						tmp_x_F1[i] = reader.ReadInt32();
-					_rho = reader.ReadInt32();
 				}
 			}
+
+			if(fileFormatInfo.compatibilityMode)
+				_rho = (int)(reader.ReadDecimal() * Common.ScalingFactor);
+			else
+				_rho = reader.ReadInt32();
 
 			_x_F1 = Common.CreateEncodedVectorArray(tmp_x_F1);
 
@@ -206,10 +206,9 @@ namespace LibTopoART
 
 		protected void ComputeAlternativeChoiceFunctionsWithMask(Vector<int>[] x_F1, Vector<int>[]? mask)
 		{
-			RunActivationThreads(0, mask, x_F1, ActivationType.Prediction);
+			RunActivationThreads(mask, x_F1, ActivationType.Prediction);
 		}
 
-		// This function needs to be copied in Release configuration.
 		public bool ComputeAlternativeChoiceFunctionsWithMaskAndNu(Vector<int>[] x_F1, Vector<int>[]? mask, long nu,
 			out Stack<FTA_F2_node>enclosingNodes, out List<FTA_F2_node> neighbouringNodes)
 		{
@@ -222,7 +221,7 @@ namespace LibTopoART
 			if(_nodes == null)
 				return false;
 
-			RunActivationThreads(0, mask, x_F1, ActivationType.Prediction);
+			RunActivationThreads(mask, x_F1, ActivationType.Prediction);
 
 			long i;
 			long mu = 0;
@@ -289,7 +288,7 @@ namespace LibTopoART
 			return true;
 		}
 
-		public IF2_node<int, Vector<int>, long, Vector<int>>? GetBMNode()
+		public IF2_node<Vector<int>, long, Vector<int>>? GetBMNode()
 		{
 			FTA_F2_node? bmNode = null;
 			var maxActivation = -Common.ScalingFactor;
@@ -311,7 +310,7 @@ namespace LibTopoART
 			if(!_validClusterIDs)
 				ComputeClusterIDs(phi);
 
-			RunActivationThreads(0, mask, input, ActivationType.Prediction);
+			RunActivationThreads(mask, input, ActivationType.Prediction);
 
 			for(var currentNode = _nodes; currentNode != null; currentNode = currentNode._next) {
 				var activation = currentNode.Activation;
@@ -336,7 +335,7 @@ namespace LibTopoART
 		}
 
 		public LearningResult LearnWithMask(Vector<int>[] x_F1_vec, Vector<int>[]? mask, MatchFunction<FTA_F2_node, long>? matchFunction,
-			int alpha, int beta_sbm, long phi, bool skipEdgeLearning)
+			int beta_sbm, long phi, bool skipEdgeLearning)
 		{
 			_x_F1 = x_F1_vec;
 			FTA_F2_node? bmNode;
@@ -350,7 +349,7 @@ namespace LibTopoART
 				goto finish;
 			}
 
-			RunActivationThreads(alpha, mask, _x_F1);
+			RunActivationThreads(mask, _x_F1);
 
 			bmNode = null;
 			var bmActivation = -Common.ScalingFactor;
@@ -370,8 +369,8 @@ namespace LibTopoART
 				}
 				// check if sbm needs to be changed
 				else if(currentActivation > sbmActivation) {
-					sbmNode		=	currentNode;
-					sbmActivation	=	currentActivation;
+					sbmNode = currentNode;
+					sbmActivation = currentActivation;
 				}
 			}
 

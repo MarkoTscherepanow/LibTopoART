@@ -2,7 +2,7 @@
 *                                                   TopoART-R classes                                                  *
 *                                     created by Marko Tscherepanow, 6 August 2011                                     *
 ************************************************************************************************************************
-*                                  $Id: TopoART_R.cs 1836 2026-07-17 16:49:34Z marko $                                 *
+*                                  $Id: TopoART_R.cs 1920 2026-12-29 14:27:54Z marko $                                 *
 ***********************************************************************************************************************/
 
 using System;
@@ -98,7 +98,7 @@ namespace LibTopoART
 		}
 
 		/// <summary>This constructor loads a saved TopoART-R network.</summary>
-		/// <param name="path">The path of a binary TopoART-R file.</param>
+		/// <param name="path">The path of a TopoART-R file.</param>
 		/// <exception cref="InvalidFileException">Thrown when the given file cannot be loaded.</exception>
 		public TopoART_R(string path) : base(path)
 		{
@@ -106,8 +106,7 @@ namespace LibTopoART
 		}
 
 		/// <summary>This constructor loads a saved TopoART-R network from a stream. The stream is left open.</summary>
-		/// <param name="stream">A readable <c>Stream</c> containing a network in the binary TopoART-R file format.
-		/// </param>
+		/// <param name="stream">A readable <c>Stream</c> containing a network in the TopoART-R file format.</param>
 		/// <exception cref="InvalidFileException">Thrown when the given stream cannot be loaded.</exception>
 		public TopoART_R(Stream stream) : base(stream)
 		{
@@ -436,7 +435,7 @@ namespace LibTopoART
 		}
 
 		/// <summary>This constructor loads a saved TopoART-R network.</summary>
-		/// <param name="path">The path of a binary TopoART-R file.</param>
+		/// <param name="path">The path of a TopoART-R file.</param>
 		/// <exception cref="InvalidFileException">Thrown when the given file cannot be loaded.</exception>
 		public Fast_TopoART_R(string path) : base(path)
 		{
@@ -444,8 +443,7 @@ namespace LibTopoART
 		}
 
 		/// <summary>This constructor loads a saved TopoART-R network from a stream. The stream is left open.</summary>
-		/// <param name="stream">A readable <c>Stream</c> containing a network in the binary TopoART-R file format.
-		/// </param>
+		/// <param name="stream">A readable <c>Stream</c> containing a network in the TopoART-R file format.</param>
 		/// <exception cref="InvalidFileException">Thrown when the given stream cannot be loaded.</exception>
 		public Fast_TopoART_R(Stream stream) : base(stream)
 		{

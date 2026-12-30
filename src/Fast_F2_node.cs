@@ -11,13 +11,14 @@ namespace LibTopoART
 
 	internal class FTA_F2_node :
 		F2_edges,
-		IF2_node_threading<int, Vector<int>, long, Vector<int>>,
+		IF2_node_threading<Vector<int>, long, Vector<int>>,
 		IF2_node_state<Vector<int>>
 	{
 		// used only for code simplification
 		private const long UNDEFINED = LibTopoART_info.UNDEFINED;
 
 		protected readonly long _inputLen;
+		private readonly int _alpha;
 		private long _representedInputs;
 		protected Vector<int>[] _weights;
 		protected int _matchValue;
@@ -78,20 +79,21 @@ namespace LibTopoART
 			set => _matchValue = value;
 		}
 
-		public IF2_node<int, Vector<int>, long, Vector<int>>? Next { get => _next; }
+		public IF2_node<Vector<int>, long, Vector<int>>? Next { get => _next; }
 		public long NodeID { get; }
 		public IF2_node_state<Vector<int>>? StateNext { get => _next; }
-		public IF2_node_threading<int, Vector<int>, long, Vector<int>>? ThreadNext { get; set; }
-		public IF2_node_threading<int, Vector<int>, long, Vector<int>>? ThreadPrev { get; set; }
+		public IF2_node_threading<Vector<int>, long, Vector<int>>? ThreadNext { get; set; }
+		public IF2_node_threading<Vector<int>, long, Vector<int>>? ThreadPrev { get; set; }
 		public long ThreadID { get; set; }
 		public Vector<int>[] Weights { get => _weights; }
 
 //----------------------------------------------------------------------------------------------------------------------
 
-		public FTA_F2_node(long nodeID, long inputLen, Vector<int>[] initialWeights)
+		public FTA_F2_node(long nodeID, long inputLen, int alpha, Vector<int>[] initialWeights)
 		{
 			NodeID = nodeID;
 			_inputLen = inputLen;
+			_alpha = alpha;
 			_representedInputs = 1;
 
 			InitEdges(nodeID);
@@ -111,10 +113,12 @@ namespace LibTopoART
 			ThreadID = 0;
 		}
 
-		public FTA_F2_node(BinaryReader reader, in (FileFormatVersions fileFormatVersions, bool compatibilityMode) fileFormatInfo)
+		public FTA_F2_node(BinaryReader reader, in (FileFormatVersions fileFormatVersions, bool compatibilityMode) fileFormatInfo,
+			int alpha)
 		{
 			NodeID = reader.ReadInt64();
 			_inputLen = reader.ReadInt64();
+			_alpha = alpha;
 			_representedInputs = reader.ReadInt64();
 			var edgeNum = reader.ReadInt64();
 
@@ -265,13 +269,13 @@ namespace LibTopoART
 			_matchValue = (int)-Common.ScalingFactor;
 		}
 
-		public virtual void ComputeChoiceAndMatchFunction(Vector<int>[] x_F1, long[]? t_F1, Vector<int>[]? mask, int alpha)
+		public virtual void ComputeChoiceAndMatchFunction(Vector<int>[] x_F1, long[]? t_F1, Vector<int>[]? mask)
 		{
 			Debug.Assert(t_F1 == null);
-			ComputeSpatialChoiceAndMatchFunction(x_F1, mask, alpha);
+			ComputeSpatialChoiceAndMatchFunction(x_F1, mask);
 		}
 
-		protected void ComputeSpatialChoiceAndMatchFunction(Vector<int>[] x_F1, Vector<int>[]? mask, int alpha)
+		protected void ComputeSpatialChoiceAndMatchFunction(Vector<int>[] x_F1, Vector<int>[]? mask)
 		{
 			Debug.Assert((x_F1.LongLength % 2) == 0);
 			Debug.Assert((mask == null) || (x_F1.LongLength == mask.LongLength * 2));
@@ -312,7 +316,7 @@ namespace LibTopoART
 			long minSum = Common.HorizontalSum(minSumLow + minSumHigh);
 
 			var normedMinSum = (minSum / _inputLen) * Common.ScalingFactor;		// scale to constrain the maximum value
-			Activation = (int)(normedMinSum / (alpha + _weightsSum) * _inputLen);  	// rescale
+			Activation = (int)(normedMinSum / (_alpha + _weightsSum) * _inputLen);  	// rescale
 
 			if(mask == null) {
 				long x_F1_sum	=	(_inputLen >> 1) * Common.ScalingFactor;
@@ -521,9 +525,9 @@ namespace LibTopoART
 
 //----------------------------------------------------------------------------------------------------------------------
 
-		public FETA_F2_node(long nodeID, long inputLen, long t_max, Vector<int>[] initialSpatialWeights,
+		public FETA_F2_node(long nodeID, long inputLen, int alpha, long t_max, Vector<int>[] initialSpatialWeights,
 			long[] initialTemporalWeights)
-			: base(nodeID, inputLen, initialSpatialWeights)
+			: base(nodeID, inputLen, alpha, initialSpatialWeights)
 		{
 			_t_max = t_max;
 
@@ -533,8 +537,9 @@ namespace LibTopoART
 			_combinedMatchValue	=	(int)-Common.ScalingFactor;
 		}
 
-		public FETA_F2_node(BinaryReader reader, (FileFormatVersions fileFormatVersions, bool compatibilityMode) fileFormatInfo, long t_max)
-			: base(reader, fileFormatInfo)
+		public FETA_F2_node(BinaryReader reader, (FileFormatVersions fileFormatVersions, bool compatibilityMode) fileFormatInfo, int alpha,
+			long t_max)
+			: base(reader, fileFormatInfo, alpha)
 		{
 			if(fileFormatInfo.fileFormatVersions.FileFormatVersion == 0.01m)
 				_t_max = reader.ReadInt64() * Common.ScalingFactor;	// saved as long
@@ -560,7 +565,7 @@ namespace LibTopoART
 
 //----------------------------------------------------------------------------------------------------------------------
 
-		public override void ComputeChoiceAndMatchFunction(Vector<int>[] x_F1, long[]? t_F1, Vector<int>[]? mask, int alpha)
+		public override void ComputeChoiceAndMatchFunction(Vector<int>[] x_F1, long[]? t_F1, Vector<int>[]? mask)
 		{
 			Debug.Assert(t_F1 != null);
 
@@ -568,7 +573,7 @@ namespace LibTopoART
 										   (_t_max / Common.ScalingFactor)) : (int)LibTopoART_info.UNDEFINED;
 
 			if(_temporalMatchValue != 0)
-				ComputeSpatialChoiceAndMatchFunction(x_F1, mask, alpha);
+				ComputeSpatialChoiceAndMatchFunction(x_F1, mask);
 			else
 			{
 				// Do not compute spatial activation and vigilance criterion to save processing time.
@@ -689,14 +694,14 @@ namespace LibTopoART
 
 //----------------------------------------------------------------------------------------------------------------------
 
-		public FTAC_F2_node(long nodeID, long input_len, Vector<int>[] initialWeights, long classID)
-			: base(nodeID, input_len, initialWeights)
+		public FTAC_F2_node(long nodeID, long input_len, int alpha, Vector<int>[] initialWeights, long classID)
+			: base(nodeID, input_len, alpha, initialWeights)
 		{
 			_classID = classID;
 		}
 
-		public FTAC_F2_node(BinaryReader reader, in (FileFormatVersions, bool) fileFormatInfo)
-			: base(reader, fileFormatInfo) {}
+		public FTAC_F2_node(BinaryReader reader, in (FileFormatVersions, bool) fileFormatInfo, int alpha)
+			: base(reader, fileFormatInfo, alpha) {}
 
 		protected override void LoadAdditionalData(BinaryReader reader, in (FileFormatVersions, bool) fileFormatInfo)
 		{

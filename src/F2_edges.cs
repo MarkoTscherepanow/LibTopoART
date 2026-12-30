@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Collections.Generic;
 
@@ -17,7 +18,6 @@ namespace LibTopoART
 #endif
 	{
 		private const long _minCapacity = 8;
-		private long _capacity;
 		private long[]? _connectedNodeIDs;
 
 		public long EdgeNum { get; private set; }
@@ -40,7 +40,6 @@ namespace LibTopoART
 
 		public void InitEdges(long startingNodeID, long capacity = _minCapacity)
 		{
-			_capacity = capacity;
 			EdgeNum = 0;
 			StartingNodeID = startingNodeID;
 			_connectedNodeIDs = new long[capacity];
@@ -72,8 +71,10 @@ namespace LibTopoART
 
 		public bool AddEdgeTo(long connectedNodeID)
 		{
+			Debug.Assert(_connectedNodeIDs != null);
+
 			if(!ExistsEdgeTo(connectedNodeID)) {
-				if(EdgeNum >= _capacity)
+				if(EdgeNum >= _connectedNodeIDs!.LongLength)
 					Grow();
 				_connectedNodeIDs![EdgeNum] = connectedNodeID;
 				++EdgeNum;
@@ -101,12 +102,11 @@ namespace LibTopoART
 
 		private void Grow()
 		{
-			_capacity <<= 1;
-			var newArray = new long[_capacity];
-			if(_connectedNodeIDs != null) {
-				for(long i = 0; i < EdgeNum; ++i)
-					newArray[i] = _connectedNodeIDs[i];
-			}
+			Debug.Assert(_connectedNodeIDs != null);
+
+			var newArray = new long[_connectedNodeIDs!.LongLength << 1];
+			for(long i = 0; i < EdgeNum; ++i)
+				newArray[i] = _connectedNodeIDs[i];
 			_connectedNodeIDs = newArray;
 		}
 

@@ -2,7 +2,7 @@
 *                                                   TopoART-C classes                                                  *
 *                                       created by Marko Tscherepanow, 25 June 2016                                    *
 ************************************************************************************************************************
-*                                 $Id: TopoART_C.cs 1838 2026-07-17 21:32:05Z marko $                                  *
+*                                 $Id: TopoART_C.cs 1926 2026-12-29 19:55:46Z marko $                                  *
 ***********************************************************************************************************************/
 
 using System;
@@ -89,7 +89,7 @@ namespace LibTopoART
 		}
 
 		/// <summary>This constructor loads a saved TopoART-C network.</summary>
-		/// <param name="path">The path of a binary TopoART-C file.</param>
+		/// <param name="path">The path of a TopoART-C file.</param>
 		/// <exception cref="InvalidFileException">Thrown when the given file cannot be loaded.</exception>
 		public TopoART_C(string path)
 		{
@@ -98,8 +98,7 @@ namespace LibTopoART
 		}
 
 		/// <summary>This constructor loads a saved TopoART-C network from a stream. The stream is left open.</summary>
-		/// <param name="stream">A readable <c>Stream</c> containing a network in the binary TopoART-C file format.
-		/// </param>
+		/// <param name="stream">A readable <c>Stream</c> containing a network in the TopoART-C file format.</param>
 		/// <exception cref="InvalidFileException">Thrown when the given stream cannot be loaded.</exception>
 		public TopoART_C(Stream stream)
 		{
@@ -108,10 +107,10 @@ namespace LibTopoART
 
 		private void LoadNetwork(Stream stream)
 		{
-			using var outerReader = LoadTopoARTParams(stream, null, out var fileFormatVersions);
+			using var outerReader = LoadTopoARTParams(stream, out var fileFormatVersions);
 			InitModules(outerReader, fileFormatVersions, LoadTopoARTModule, null, (BinaryReader reader,
 				in (FileFormatVersions localFileFormatVersions, bool) localFileFormatInfo) =>
-					new TAC_F2_node(reader, localFileFormatInfo.localFileFormatVersions));
+					new TAC_F2_node(reader, localFileFormatInfo.localFileFormatVersions, Alpha));
 		}
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -143,7 +142,7 @@ namespace LibTopoART
 				(nodeID, inputLen, spatialWeights, temporalWeights) =>
 				{
 					Debug.Assert(temporalWeights == null);
-					return(new TAC_F2_node(nodeID, inputLen, spatialWeights, classID));
+					return(new TAC_F2_node(nodeID, inputLen, Alpha, spatialWeights, classID));
 				};
 
 			Debug.Assert(_modules != null);
@@ -414,7 +413,7 @@ namespace LibTopoART
 		}
 
 		/// <summary>This constructor loads a saved TopoART-C network.</summary>
-		/// <param name="path">The path of a binary TopoART-C file.</param>
+		/// <param name="path">The path of a TopoART-C file.</param>
 		/// <exception cref="InvalidFileException">Thrown when the given file cannot be loaded.</exception>
 		public Fast_TopoART_C(string path)
 		{
@@ -423,8 +422,7 @@ namespace LibTopoART
 		}
 
 		/// <summary>This constructor loads a saved TopoART-C network from a stream. The stream is left open.</summary>
-		/// <param name="stream">A readable <c>Stream</c> containing a network in the binary TopoART-C file format.
-		/// </param>
+		/// <param name="stream">A readable <c>Stream</c> containing a network in the TopoART-C file format.</param>
 		/// <exception cref="InvalidFileException">Thrown when the given stream cannot be loaded.</exception>
 		public Fast_TopoART_C(Stream stream)
 		{
@@ -433,9 +431,9 @@ namespace LibTopoART
 
 		private void LoadNetwork(Stream stream)
 		{
-			using var outerReader = LoadTopoARTParams(stream, null, out var headerInfo);
+			using var outerReader = LoadTopoARTParams(stream, out var headerInfo);
 			InitModules(outerReader, headerInfo, LoadTopoARTModule, null, (BinaryReader reader,
-				in (FileFormatVersions, bool) localFileFormatInfo) => new FTAC_F2_node(reader, localFileFormatInfo));
+				in (FileFormatVersions, bool) localFileFormatInfo) => new FTAC_F2_node(reader, localFileFormatInfo, _alpha));
 		}
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -496,7 +494,7 @@ namespace LibTopoART
 				(nodeID, inputLen, spatialWeights, temporalWeights) =>
 				{
 					Debug.Assert(temporalWeights == null);
-					return(new FTAC_F2_node(nodeID, inputLen, spatialWeights, classID));
+					return(new FTAC_F2_node(nodeID, inputLen, _alpha, spatialWeights, classID));
 				};
 
 			Debug.Assert(_modules != null);
